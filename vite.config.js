@@ -4,7 +4,18 @@ import { fileURLToPath, URL } from 'node:url'
 
 export default defineConfig({
   base: '/dingding-workbench/',
-  plugins: [vue()],
+  plugins: [
+    vue(),
+    // 构建后删除 console 语句（纯文本级删除，不影响 Vue 运行时）
+    {
+      name: 'strip-console',
+      enforce: 'post',
+      renderChunk(code) {
+        // 删除 console.xxx() 调用语句
+        return code.replace(/console\.(log|info|debug|warn|error|trace)\s*\([^)]*\)\s*;?/g, '')
+      }
+    }
+  ],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))
@@ -17,47 +28,22 @@ export default defineConfig({
   build: {
     // 禁用 sourcemap（防止源码泄露）
     sourcemap: false,
-    // 代码压缩混淆配置
-    minify: 'terser',
-    terserOptions: {
-      compress: {
-        drop_console: true,       // 删除所有 console
-        drop_debugger: true,      // 删除 debugger
-        pure_funcs: ['console.log', 'console.info', 'console.debug'],
-        passes: 3,                // 多次压缩
-        unsafe: true,             // 激进压缩
-        unsafe_math: true,
-        unsafe_proto: true,
-      },
-      mangle: {
-        toplevel: true,           // 混淆顶层变量名
-        safari10: true,           // Safari 10 兼容
-        properties: {
-          regex: /^_/             // 混淆 _ 开头的属性名
-        }
-      },
-      format: {
-        comments: false,          // 删除所有注释
-        ecma: 2020,
-        ascii_only: true,         // 纯 ASCII 输出（防中文泄露路径）
-      },
-      module: true,
-      toplevel: true,             // 顶层作用域也混淆
-    },
-    // 文件命名使用随机 hash
+    // 使用 esbuild 压缩：快速且不会破坏 Vue scoped CSS
+    // ⚠️ 之前用 terser 的 mangle.properties 篡改了 Vue __scopeId，
+    //    导致 DOM data-v-xxx 属性与 CSS 选择器不匹配，所有 scoped 样式失效。
+    minify: 'esbuild',
     rollupOptions: {
       output: {
-        // 入口 chunk 使用随机 hash
         entryFileNames: 'assets/[name]-[hash:12].js',
         chunkFileNames: 'assets/[name]-[hash:12].js',
         assetFileNames: 'assets/[name]-[hash:12].[ext]',
-        // 禁止代码分割中的可读命名
         compact: true,
       }
     },
-    // 增大 chunk 大小警告阈值
     chunkSizeWarningLimit: 1000,
   },
-  // 环境变量前缀混淆
+  esbuild: {
+    drop: ['console', 'debugger'],
+  },
   envPrefix: 'V_',
 })

@@ -2,11 +2,11 @@
 const CACHE_NAME = 'dingding-v1'
 
 const urlsToCache = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png'
+  '/dingding-workbench/',
+  '/dingding-workbench/index.html',
+  '/dingding-workbench/manifest.json',
+  '/dingding-workbench/icons/icon-192.png',
+  '/dingding-workbench/icons/icon-512.png'
 ]
 
 self.addEventListener('install', event => {
