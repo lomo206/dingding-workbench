@@ -1,0 +1,22 @@
+{
+  "appId": "com.dingding.workspace",
+  "appName": "叮叮工作台",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "backgroundColor": "#43A047",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#43A047"
+    }
+  }
+}

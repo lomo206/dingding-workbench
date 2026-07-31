@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#43A047"/>
+  <g transform="translate(512,480)">
+    <ellipse cx="-200" cy="-60" rx="140" ry="120" fill="#66BB6A" stroke="#2E7D32" stroke-width="6"/>
+    <ellipse cx="60" cy="0" rx="180" ry="160" fill="#66BB6A" stroke="#2E7D32" stroke-width="6"/>
+    <path d="M320,80 Q220,60 160,120 Q100,180 140,260 Q160,300 200,280 Q240,260 280,220 Z" fill="#66BB6A" stroke="#2E7D32" stroke-width="6"/>
+    <ellipse cx="80" cy="40" rx="100" ry="80" fill="#A5D6A7"/>
+    <circle cx="-240" cy="-90" r="30" fill="white" stroke="#2E7D32" stroke-width="4"/>
+    <circle cx="-240" cy="-90" r="14" fill="#2E7D32"/>
+    <circle cx="-246" cy="-96" r="5" fill="white"/>
+    <rect x="-60" y="100" width="55" height="140" rx="20" fill="#66BB6A" stroke="#2E7D32" stroke-width="5"/>
+    <rect x="60" y="100" width="55" height="140" rx="20" fill="#66BB6A" stroke="#2E7D32" stroke-width="5"/>
+    <rect x="200" y="80" width="70" height="160" rx="25" fill="#66BB6A" stroke="#2E7D32" stroke-width="5"/>
+    <rect x="280" y="80" width="70" height="160" rx="25" fill="#66BB6A" stroke="#2E7D32" stroke-width="5"/>
+    <path d="M-100,-150 L-120,-220 L-60,-160 Z" fill="#FFCA28" stroke="#F9A825" stroke-width="3"/>
+    <path d="M0,-155 L-20,-240 L40,-165 Z" fill="#FFCA28" stroke="#F9A825" stroke-width="3"/>
+    <path d="M100,-140 L80,-220 L140,-145 Z" fill="#FFCA28" stroke="#F9A825" stroke-width="3"/>
+    <path d="M190,-110 L180,-180 L230,-115 Z" fill="#FFCA28" stroke="#F9A825" stroke-width="3"/>
+  </g>
+  <text x="512" y="880" text-anchor="middle" font-family="sans-serif" font-size="64" font-weight="900" fill="white" letter-spacing="8">叮叮工作台</text>
+</svg>
