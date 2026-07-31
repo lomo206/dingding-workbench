@@ -76,46 +76,48 @@ function handleConfirm() {
   z-index: 20000;
   background: rgba(0,0,0,0.5);
   backdrop-filter: blur(8px);
+  padding: 16px;
 }
 
 .welcome {
   background: white;
-  border-radius: 30px;
-  padding: 40px;
+  border-radius: 24px;
+  padding: 32px 24px;
   text-align: center;
   box-shadow: 0 30px 80px rgba(0,0,0,0.3);
-  max-width: 420px;
-  width: 90%;
+  width: 100%;
+  max-width: 360px;
   animation: popIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  box-sizing: border-box;
 }
 
 .welcome__emoji {
-  font-size: 72px;
-  margin-bottom: 16px;
+  font-size: 56px;
+  margin-bottom: 12px;
   animation: float 2s ease-in-out infinite;
 }
 
 .welcome__title {
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 900;
   color: var(--color-primary);
   margin-bottom: 8px;
 }
 
 .welcome__desc {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--color-text-light);
-  margin-bottom: 28px;
+  margin-bottom: 24px;
   line-height: 1.5;
 }
 
 .welcome__form {
   text-align: left;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .welcome__field {
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .welcome__label {
@@ -123,21 +125,22 @@ function handleConfirm() {
   font-size: 14px;
   font-weight: 700;
   color: var(--color-text);
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .welcome__input {
   width: 100%;
-  padding: 12px 16px;
+  padding: 12px 14px;
   font-size: 16px;
   border: 2px solid #E8E8E8;
   border-radius: var(--radius-md);
   transition: all 0.2s ease;
+  box-sizing: border-box;
 }
 
 .welcome__input:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(255, 140, 66, 0.15);
+  box-shadow: 0 0 0 3px rgba(67, 160, 71, 0.15);
 }
 
 .welcome__btn {
@@ -147,20 +150,20 @@ function handleConfirm() {
   background: linear-gradient(135deg, var(--color-primary), var(--color-primary-light));
   color: white;
   border-radius: var(--radius-md);
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 800;
-  box-shadow: 0 4px 0 #E07030;
+  box-shadow: 0 4px 0 #2E7D32;
   transition: all 0.2s ease;
 }
 
 .welcome__btn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 6px 0 #E07030;
+  box-shadow: 0 6px 0 #2E7D32;
 }
 
 .welcome__btn:active:not(:disabled) {
   transform: translateY(2px);
-  box-shadow: 0 2px 0 #E07030;
+  box-shadow: 0 2px 0 #2E7D32;
 }
 
 .welcome__btn:disabled {

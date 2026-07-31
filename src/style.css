@@ -69,6 +69,7 @@ button, a {
   outline: none;
   transition: var(--transition);
   text-decoration: none;
+  color: inherit;
 }
 
 input, textarea {
