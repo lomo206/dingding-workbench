@@ -1,84 +1,238 @@
 // 英语点读 - 语音朗读 composable
-// 使用 Web Speech API + Google TTS 双引擎确保发音
+// 使用本地预生成 MP3 音频（无 CORS 问题，离线可用）
+// 降级：Web Speech API → AudioContext 提示音
 
-let audioCtx = null
+// 音频 base 路径（Vite 构建时自动处理）
+const AUDIO_BASE = import.meta.env.BASE_URL + 'audio/'
 
-function getAudioCtx() {
-  if (!audioCtx) {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)()
-  }
-  if (audioCtx.state === 'suspended') audioCtx.resume()
-  return audioCtx
+// 音频缓存，避免重复加载
+const audioCache = {}
+
+// 正在播放的音频元素（用于停止）
+let currentAudio = null
+
+/**
+ * 从 manifest 获取音频文件名
+ */
+function getAudioFile(key) {
+  // key 格式: "word_cat", "letter_a", "spell_cat", "pattern_at"
+  const ext = '.mp3'
+  return key + ext
 }
 
 /**
- * Google TTS 发音（免费、稳定、高质量）
- * 使用 Google 翻译的 TTS 接口
+ * 播放本地音频文件
+ * @returns {Promise<boolean>} 是否成功
  */
-function googleTTS(text, lang = 'en', onStart, onEnd) {
+function playLocalAudio(filename, onStart, onEnd) {
   return new Promise((resolve) => {
     try {
-      // Google 翻译 TTS 接口
-      const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=${lang}&client=tw-ob`
-      const audio = new Audio(url)
-      audio.crossOrigin = 'anonymous'
+      const url = AUDIO_BASE + filename
 
-      audio.onplay = () => { if (onStart) onStart(text) }
-      audio.onended = () => { if (onEnd) onEnd(text); resolve(true) }
-      audio.onerror = () => { resolve(false) }
+      // 停止之前的播放
+      if (currentAudio) {
+        currentAudio.pause()
+        currentAudio = null
+      }
 
-      audio.play().catch(() => resolve(false))
-    } catch {
+      // 复用缓存的 Audio 元素
+      let audio = audioCache[url]
+      if (!audio) {
+        audio = new Audio()
+        audio.preload = 'auto'
+        audio.src = url
+        audioCache[url] = audio
+      } else {
+        audio.currentTime = 0
+      }
+
+      currentAudio = audio
+
+      audio.onplay = () => { if (onStart) onStart() }
+      audio.onended = () => {
+        currentAudio = null
+        if (onEnd) onEnd()
+        resolve(true)
+      }
+      audio.onerror = (e) => {
+        currentAudio = null
+        console.warn('Local audio failed:', filename, e)
+        resolve(false)
+      }
+
+      audio.play().catch((e) => {
+        currentAudio = null
+        console.warn('Audio play rejected:', filename, e)
+        resolve(false)
+      })
+    } catch (e) {
+      console.warn('Audio play error:', e)
       resolve(false)
     }
   })
 }
 
 /**
- * 朗读英文 — 优先 Google TTS，降级 Web Speech API，再降级 AudioContext
+ * Web Speech API 降级方案
  */
-export async function speak(text, onStart, onEnd) {
-  // 1. 尝试 Google TTS（最稳定）
-  const ttsOk = await googleTTS(text, 'en', onStart, onEnd)
-  if (ttsOk) return
+function webSpeechTTS(text, lang, onStart, onEnd) {
+  return new Promise((resolve) => {
+    if (!window.speechSynthesis) {
+      resolve(false)
+      return
+    }
 
-  // 2. 降级：Web Speech API
-  if (window.speechSynthesis) {
-    const voices = window.speechSynthesis.getVoices()
-    if (voices.length > 0) {
+    // 等待 voices 加载
+    const trySpeak = () => {
+      const voices = window.speechSynthesis.getVoices()
+      if (voices.length === 0) {
+        // Voices 可能还没加载完，等一下再试
+        setTimeout(() => {
+          const retryVoices = window.speechSynthesis.getVoices()
+          if (retryVoices.length === 0) {
+            resolve(false)
+            return
+          }
+          doSpeak(retryVoices)
+        }, 200)
+        return
+      }
+      doSpeak(voices)
+    }
+
+    const doSpeak = (voices) => {
       window.speechSynthesis.cancel()
       const utterance = new SpeechSynthesisUtterance(text)
-      utterance.lang = 'en-US'
+      utterance.lang = lang
       utterance.rate = 0.8
       utterance.pitch = 1.1
 
-      const enVoice = voices.find(v => v.lang.startsWith('en')) || voices[0]
-      if (enVoice) utterance.voice = enVoice
+      const voice = voices.find(v => v.lang.startsWith(lang.split('-')[0])) || voices[0]
+      if (voice) utterance.voice = voice
 
-      utterance.onstart = () => { if (onStart) onStart(text) }
-      utterance.onend = () => { if (onEnd) onEnd(text) }
-      utterance.onerror = () => { playFallback(text, onStart, onEnd) }
+      utterance.onstart = () => { if (onStart) onStart() }
+      utterance.onend = () => { if (onEnd) onEnd(); resolve(true) }
+      utterance.onerror = () => { resolve(false) }
 
       window.speechSynthesis.speak(utterance)
-      return
     }
+
+    trySpeak()
+  })
+}
+
+/**
+ * 朗读英文单词
+ * 优先本地 MP3 → Web Speech API → AudioContext 降级
+ */
+export async function speak(text, onStart, onEnd) {
+  const word = text.trim().toLowerCase().replace(/[^a-z]/g, '')
+
+  // 1. 尝试本地 MP3
+  if (word) {
+    const filename = getAudioFile(`word_${word}`)
+    const ok = await playLocalAudio(filename, onStart, onEnd)
+    if (ok) return
   }
 
-  // 3. 最后降级
+  // 2. 降级 Web Speech API
+  const speechOk = await webSpeechTTS(text, 'en-US', onStart, onEnd)
+  if (speechOk) return
+
+  // 3. 最终降级：AudioContext 提示音
   playFallback(text, onStart, onEnd)
 }
 
 /**
- * AudioContext 降级方案
+ * 朗读字母（A-Z）
  */
+export async function speakLetter(letter, onStart, onEnd) {
+  const l = letter.trim().toLowerCase().replace(/[^a-z]/g, '')
+  if (!l) return
+
+  // 1. 尝试本地 MP3
+  const filename = getAudioFile(`letter_${l}`)
+  const ok = await playLocalAudio(filename, onStart, onEnd)
+  if (ok) return
+
+  // 2. 降级
+  const speechOk = await webSpeechTTS(letter, 'en-US', onStart, onEnd)
+  if (speechOk) return
+
+  playFallback(letter, onStart, onEnd)
+}
+
+/**
+ * 朗读单词+拼读（如 cat → "cat. c-a-t. cat."）
+ */
+export async function speakAndSpell(word, onStart, onEnd) {
+  const w = word.trim().toLowerCase().replace(/[^a-z]/g, '')
+  if (!w) return
+
+  // 1. 尝试本地 MP3（预生成的拼读音频）
+  const filename = getAudioFile(`spell_${w}`)
+  const ok = await playLocalAudio(filename, onStart, onEnd)
+  if (ok) return
+
+  // 2. 降级：用 Web Speech 读拼读
+  const text = `${word}. ${word.split('').join('-')}. ${word}.`
+  const speechOk = await webSpeechTTS(text, 'en-US', onStart, onEnd)
+  if (speechOk) return
+
+  playFallback(text, onStart, onEnd)
+}
+
+/**
+ * 朗读发音规律（如 "at sound"）
+ */
+export async function speakPattern(pattern, onStart, onEnd) {
+  const p = pattern.trim().toLowerCase().replace(/[^a-z]/g, '')
+  if (!p) return
+
+  // 1. 尝试本地 MP3
+  const filename = getAudioFile(`pattern_${p}`)
+  const ok = await playLocalAudio(filename, onStart, onEnd)
+  if (ok) return
+
+  // 2. 降级
+  const text = `${pattern} sound`
+  const speechOk = await webSpeechTTS(text, 'en-US', onStart, onEnd)
+  if (speechOk) return
+
+  playFallback(text, onStart, onEnd)
+}
+
+/**
+ * 停止朗读
+ */
+export function stopSpeak() {
+  if (currentAudio) {
+    currentAudio.pause()
+    currentAudio.currentTime = 0
+    currentAudio = null
+  }
+  window.speechSynthesis?.cancel()
+}
+
+// ===== 降级方案 =====
+
 function playFallback(text, onStart, onEnd) {
-  if (onStart) onStart(text)
+  if (onStart) onStart()
   const words = text.split(/\s+/)
   words.forEach((_, i) => {
     setTimeout(() => { playTone(500 + Math.random() * 300, 0.1, 'sine') }, i * 200)
   })
   const duration = Math.max(600, words.length * 250)
-  setTimeout(() => { if (onEnd) onEnd(text) }, duration)
+  setTimeout(() => { if (onEnd) onEnd() }, duration)
+}
+
+let audioCtx = null
+function getAudioCtx() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)()
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume()
+  return audioCtx
 }
 
 function playTone(frequency = 440, duration = 0.3, type = 'sine') {
@@ -95,46 +249,4 @@ function playTone(frequency = 440, duration = 0.3, type = 'sine') {
     osc.start()
     osc.stop(ctx.currentTime + duration)
   } catch { /* silent */ }
-}
-
-/**
- * 朗读字母
- */
-export async function speakLetter(letter, onStart, onEnd) {
-  const ttsOk = await googleTTS(letter, 'en', onStart, onEnd)
-  if (ttsOk) return
-
-  if (window.speechSynthesis && window.speechSynthesis.getVoices().length > 0) {
-    window.speechSynthesis.cancel()
-    const utterance = new SpeechSynthesisUtterance(letter)
-    utterance.lang = 'en-US'
-    utterance.rate = 0.6
-    utterance.pitch = 1.2
-    const voices = window.speechSynthesis.getVoices()
-    const enVoice = voices.find(v => v.lang.startsWith('en')) || voices[0]
-    if (enVoice) utterance.voice = enVoice
-    utterance.onstart = () => { if (onStart) onStart(letter) }
-    utterance.onend = () => { if (onEnd) onEnd(letter) }
-    utterance.onerror = () => playFallback(letter, onStart, onEnd)
-    window.speechSynthesis.speak(utterance)
-  } else {
-    playFallback(letter, onStart, onEnd)
-  }
-}
-
-/**
- * 朗读单词+拼读
- */
-export async function speakAndSpell(word, onStart, onEnd) {
-  const text = `${word}. ${word.split('').join('-')}. ${word}.`
-  await speak(text, onStart, onEnd)
-}
-
-/**
- * 停止朗读
- */
-export function stopSpeak() {
-  window.speechSynthesis?.cancel()
-  // 停止所有 audio 元素
-  document.querySelectorAll('audio').forEach(a => { a.pause(); a.remove() })
 }

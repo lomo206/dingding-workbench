@@ -81,7 +81,7 @@
 <script setup>
 import { ref } from 'vue'
 import { getTodayWords, getTodayPhonics, alphabet } from '@/data/tasks'
-import { speak, speakAndSpell, speakLetter } from '@/composables/useSpeech'
+import { speak, speakAndSpell, speakLetter, speakPattern } from '@/composables/useSpeech'
 
 const showAlphabet = ref(false)
 const speakingLetter = ref('')
@@ -119,8 +119,7 @@ async function handleWordClick(w) {
 async function handlePhonicClick(g) {
   if (speakingPhonic.value === g.pattern) return
   speakingPhonic.value = g.pattern
-  const text = `${g.pattern} sound. ${g.words.join(', ')}.`
-  await speak(text, () => {}, () => { speakingPhonic.value = '' })
+  await speakPattern(g.pattern, () => {}, () => { speakingPhonic.value = '' })
 }
 
 // 点击拼读例词
