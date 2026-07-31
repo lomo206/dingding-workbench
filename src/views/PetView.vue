@@ -387,6 +387,7 @@ function leafStyle(i) {
 
 <style scoped>
 .pet-view {
+  padding: 12px;
   padding-bottom: 20px;
 }
 

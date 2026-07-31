@@ -23,6 +23,10 @@ const tasks = computed(() => {
 </script>
 
 <style scoped>
+.subject-view {
+  padding: 12px;
+}
+
 .subject-view__header {
   display: flex;
   align-items: center;

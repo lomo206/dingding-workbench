@@ -160,6 +160,10 @@ function isFuture(dateStr) {
 </script>
 
 <style scoped>
+.daily-plan {
+  padding: 12px;
+}
+
 .daily-plan__section {
   margin-bottom: 28px;
 }
