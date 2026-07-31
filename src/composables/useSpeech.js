@@ -126,20 +126,20 @@ function webSpeechTTS(text, lang, onStart, onEnd) {
  * 优先本地 MP3 → Web Speech API → AudioContext 降级
  */
 export async function speak(text, onStart, onEnd) {
-  const word = text.trim().toLowerCase().replace(/[^a-z]/g, '')
-
-  // 1. 尝试本地 MP3
-  if (word) {
+  // 只对纯单词尝试本地 MP3（不含空格/标点）
+  const isSingleWord = /^[a-zA-Z]+$/.test(text.trim())
+  if (isSingleWord) {
+    const word = text.trim().toLowerCase()
     const filename = getAudioFile(`word_${word}`)
     const ok = await playLocalAudio(filename, onStart, onEnd)
     if (ok) return
   }
 
-  // 2. 降级 Web Speech API
+  // 降级 Web Speech API
   const speechOk = await webSpeechTTS(text, 'en-US', onStart, onEnd)
   if (speechOk) return
 
-  // 3. 最终降级：AudioContext 提示音
+  // 最终降级：AudioContext 提示音
   playFallback(text, onStart, onEnd)
 }
 

@@ -92,12 +92,13 @@ const speakingPhonicWord = ref('')
 const words = getTodayWords()
 const phonics = getTodayPhonics()
 
-// 点击字母：朗读字母发音 + 示例单词
+// 点击字母：先朗读字母本身，再朗读示例单词
 async function handleLetterClick(item) {
   if (speakingLetter.value === item.letter) return
   speakingLetter.value = item.letter
-  const text = `${item.letter}. ${item.word}.`
-  await speak(text, () => {}, () => { speakingLetter.value = '' })
+  // 先读字母发音（如 "A"），再读单词（如 "apple"）
+  await speakLetter(item.letter, () => {}, () => {})
+  await speak(item.word, () => {}, () => { speakingLetter.value = '' })
 }
 
 // 点击单词：第一次朗读，第二次拼读
