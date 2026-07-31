@@ -93,43 +93,41 @@ const words = getTodayWords()
 const phonics = getTodayPhonics()
 
 // 点击字母：朗读字母发音 + 示例单词
-function handleLetterClick(item) {
+async function handleLetterClick(item) {
   if (speakingLetter.value === item.letter) return
   speakingLetter.value = item.letter
   const text = `${item.letter}. ${item.word}.`
-  speak(text, () => {}, () => { speakingLetter.value = '' })
+  await speak(text, () => {}, () => { speakingLetter.value = '' })
 }
 
 // 点击单词：第一次朗读，第二次拼读
 let wordClickCount = {}
-function handleWordClick(w) {
+async function handleWordClick(w) {
   if (speakingWord.value === w.word) return
   speakingWord.value = w.word
   const prev = wordClickCount[w.word] || 0
   wordClickCount[w.word] = prev + 1
 
   if (prev % 2 === 0) {
-    // 偶数次：朗读单词
-    speak(w.word, () => {}, () => { speakingWord.value = '' })
+    await speak(w.word, () => {}, () => { speakingWord.value = '' })
   } else {
-    // 奇数次：拼读
-    speakAndSpell(w.word, () => {}, () => { speakingWord.value = '' })
+    await speakAndSpell(w.word, () => {}, () => { speakingWord.value = '' })
   }
 }
 
 // 点击拼读规律
-function handlePhonicClick(g) {
+async function handlePhonicClick(g) {
   if (speakingPhonic.value === g.pattern) return
   speakingPhonic.value = g.pattern
   const text = `${g.pattern} sound. ${g.words.join(', ')}.`
-  speak(text, () => {}, () => { speakingPhonic.value = '' })
+  await speak(text, () => {}, () => { speakingPhonic.value = '' })
 }
 
 // 点击拼读例词
-function handlePhonicWordClick(w) {
+async function handlePhonicWordClick(w) {
   if (speakingPhonicWord.value === w) return
   speakingPhonicWord.value = w
-  speakAndSpell(w, () => {}, () => { speakingPhonicWord.value = '' })
+  await speakAndSpell(w, () => {}, () => { speakingPhonicWord.value = '' })
 }
 </script>
 
